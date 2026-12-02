@@ -1,0 +1,276 @@
+_format_version: "3.0"
+_transform: true
+
+# F-01: Bearer injected via Kong vault env reference — resolved at runtime from environment
+plugins:
+  - name: naruprof-trust
+    config:
+      log_timing: true
+      bearer: "{vault://env/GATEWAY_TO_VERTX_TOKEN}"
+      internal_identity_headers:
+        - X-NaruProf-Service
+        - X-NaruProf-Agent
+        - X-NaruProf-Internal
+
+# F-05: Upstreams with native load balancing and active health probes (never inference routes)
+upstreams:
+  - name: vertx-cluster
+    algorithm: round-robin
+    slots: 10000
+    targets:
+      - target: "vertx-peer-1:8081"
+        weight: 100
+      - target: "vertx-peer-2:8081"
+        weight: 100
+    healthchecks:
+      active:
+        healthy:
+          interval: 5
+          successes: 2
+        unhealthy:
+          interval: 5
+          tcp_failures: 3
+          http_failures: 3
+        http_path: /internal/health/ready
+        timeout: 3
+        type: http
+      passive:
+        healthy:
+          successes: 3
+        unhealthy:
+          tcp_failures: 3
+          http_failures: 3
+  - name: renderer-cluster
+    algorithm: round-robin
+    slots: 10000
+    targets:
+      - target: "renderer:3000"
+        weight: 100
+    healthchecks:
+      active:
+        healthy:
+          interval: 5
+          successes: 2
+        unhealthy:
+          interval: 5
+          tcp_failures: 3
+          http_failures: 3
+        http_path: /
+        timeout: 3
+        type: http
+      passive:
+        healthy:
+          successes: 3
+        unhealthy:
+          tcp_failures: 3
+          http_failures: 3
+
+services:
+  - name: vertx-api
+    url: http://vertx-cluster
+    connect_timeout: 10000
+    write_timeout: 300000
+    read_timeout: 300000
+    retries: 0
+    routes:
+      # F-12: Block native/management prefixes with path-segment anchored regexes
+      # F-03: regex_priority 200 — highest, matched first
+      - name: blocked-native-prefixes
+        paths:
+          - /admin
+          - /metrics
+          - /internal
+          - /internal/
+          - /api/2
+          - /apiary-native
+          - "~/admin(?:/.*)?$"
+          - "~/metrics(?:/.*)?$"
+          - "~/internal(?:/.*)?$"
+          - "~/api/2(?:/.*)?$"
+          - "~/apiary-native(?:/.*)?$"
+        regex_priority: 200
+        strip_path: false
+        protocols:
+          - http
+          - https
+        plugins:
+          - name: request-termination
+            config:
+              status_code: 404
+              message: '{"code":"native_path_blocked"}'
+
+      # F-02: SSE event stream — disable response buffering, long read timeout
+      # F-03: regex_priority 150 — above generic API routes
+      - name: api-events-stream
+        paths:
+          - "~/api/events$"
+        regex_priority: 150
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # F-02: Per-chat stream — disable response buffering, long timeout for quiet lessons
+      - name: api-chat-stream
+        paths:
+          - "~/api/chats/[^/]+/stream$"
+        regex_priority: 150
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # F-02: Side-chat streams
+      - name: api-side-chat-stream
+        paths:
+          - "~/api/chats/[^/]+/side-chats/[^/]+$"
+        regex_priority: 150
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # F-02: Plugin document conversion — streaming response, streaming request body
+      - name: api-plugin-documents
+        paths:
+          - "~/api/plugins/[^/]+/documents/markdown/?$"
+        regex_priority: 150
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+        request_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # F-02 + F-06: Graph import — large upload, streaming request body
+      - name: api-graph-import
+        paths:
+          - "~/api/graph/import$"
+        regex_priority: 150
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        request_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # F-02 + F-06: Coverage extract — large upload
+      - name: api-coverage-extract
+        paths:
+          - "~/api/graph/coverage/extract$"
+        regex_priority: 150
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        request_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # Integration contract: read-only Digital Twin summary via Vert.x
+      - name: api-twin-summary
+        paths:
+          - "~/api/naruprof/twin/summary$"
+        methods:
+          - GET
+        regex_priority: 120
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+
+      # Route inventory: plugin static binary assets
+      - name: api-plugin-assets
+        paths:
+          - "~/api/plugins/[^/]+/assets/.+$"
+        methods:
+          - GET
+        regex_priority: 120
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+
+      # F-03: Explicit exact match (response_buffering: false prevents buffering special/future branches)
+      - name: api-exact
+        paths:
+          - "~/api$"
+        regex_priority: 110
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+      # F-03: Generic API catch-all — regex_priority 100 (response_buffering: false for SSE/NDJSON branches)
+      - name: api-descendants
+        paths:
+          - "~/api(?:/.*)?$"
+        regex_priority: 100
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https
+        response_buffering: false
+        plugins:
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 26
+
+  - name: renderer
+    url: http://renderer-cluster
+    connect_timeout: 10000
+    write_timeout: 300000
+    read_timeout: 300000
+    retries: 1
+    routes:
+      # F-03: Renderer catch-all — lowest priority (regex_priority 0)
+      - name: renderer-catch-all
+        paths:
+          - /
+        regex_priority: 0
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - http
+          - https

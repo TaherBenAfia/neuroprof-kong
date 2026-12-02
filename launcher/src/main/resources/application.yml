@@ -1,0 +1,18 @@
+server:
+  port: 8090
+  address: 127.0.0.1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+naruprof:
+  public-origin: ${NARUPROF_PUBLIC_ORIGIN:http://127.0.0.1:8080}
+  kong:
+    bin: ${KONG_BIN:kong}
+    native-conf: ${KONG_NATIVE_CONFIG:config/kong-native.conf}
+    config: ${KONG_CONFIG:config/kong-native.yml}
+    prefix: ${KONG_PREFIX:/usr/local/kong}
+    status-url: ${KONG_STATUS_URL:http://127.0.0.1:8100/status}

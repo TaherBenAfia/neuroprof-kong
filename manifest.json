@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "naruprof-kong",
+  "version": "1.0.0",
+  "contractVersion": "integration-v1",
+  "sourceRevision": "baseline",
+  "gateway": {
+    "distribution": "kong",
+    "pinnedVersion": "3.9.1",
+    "pinnedImage": "kong:3.9.1",
+    "declarativeConfig": "config/kong-1.0.yml",
+    "nativeConfig": "config/kong-native.conf"
+  },
+  "runtime": {
+    "nodeStubs": "24.11.1-alpine",
+    "java": "21 LTS (launcher minimum)",
+    "publicOrigin": "http://127.0.0.1:8080"
+  },
+  "peerComponents": {
+    "naruprof-vertx": {
+      "image": "naruprof/vertx:peer-unavailable",
+      "port": 8081,
+      "healthPath": "/internal/health/ready"
+    },
+    "naruprof-renderer": {
+      "image": "naruprof/renderer:peer-unavailable",
+      "port": 3000,
+      "healthPath": "/"
+    },
+    "naruprof-naru": {
+      "image": "naruprof/naru:peer-unavailable",
+      "port": 8082,
+      "grpcPort": 9092,
+      "healthPath": "/internal/health/ready"
+    },
+    "naruprof-twin": {
+      "image": "naruprof/twin:peer-unavailable",
+      "port": 8083,
+      "healthPath": "/internal/health/ready"
+    },
+    "naruprof-ditto": {
+      "image": "eclipse/ditto:peer-unavailable",
+      "port": 8080
+    }
+  },
+  "environment": [
+    "GATEWAY_TO_VERTX_TOKEN",
+    "RENDERER_TO_VERTX_TOKEN",
+    "VERTX_TO_NARU_TOKEN",
+    "VERTX_TO_TWIN_TOKEN",
+    "TWIN_TO_NARU_TOKEN",
+    "LH_DESKTOP_API_SECRET",
+    "LH_DESKTOP_SERVER",
+    "LH_ALLOWED_HOSTS",
+    "RENDERER_URL",
+    "VERTX_URL",
+    "NARU_HTTP_URL",
+    "NARU_GRPC_TARGET",
+    "TWIN_URL",
+    "DITTO_API_BASE",
+    "NARUPROF_PROFILE_ID"
+  ],
+  "supportedPlatforms": [
+    "linux-x64",
+    "linux-arm64",
+    "darwin-x64",
+    "darwin-arm64",
+    "win32-x64"
+  ],
+  "licenses": [
+    "Kong: Apache-2.0",
+    "NaruProf assembly: repository license"
+  ]
+}

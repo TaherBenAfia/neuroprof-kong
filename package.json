@@ -1,0 +1,36 @@
+{
+  "name": "@naruprof/kong",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "standalone": "node scripts/launch-standalone.mjs",
+    "integrated": "node scripts/launch-integrated.mjs",
+    "integrated:down": "node scripts/launch-integrated.mjs --down",
+    "integrated:reset": "node scripts/launch-integrated.mjs --reset --confirm",
+    "remote-peers": "node scripts/launch-remote-peers.mjs",
+    "remote-peers:check": "node scripts/launch-remote-peers.mjs --check-only",
+    "remote-peers:down": "node scripts/launch-remote-peers.mjs --down",
+    "mock:start": "node scripts/launch-mock-platform.mjs",
+    "mock:compose": "docker compose -f docker-compose.mock.yml up",
+    "mock:down": "docker compose -f docker-compose.mock.yml down",
+    "test": "node --test tests/*.test.mjs tests/unit/*.test.mjs tests/behavioral/*.test.mjs tests/integration/*.test.mjs tests/acceptance/*.test.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:behavioral": "node --test tests/behavioral/*.test.mjs",
+    "test:integration": "node --test tests/integration/*.test.mjs",
+    "test:acceptance": "node --test tests/acceptance/*.test.mjs",
+    "config:generate": "node config/generate-config.mjs",
+    "config:check": "node config/generate-config.mjs --check",
+<<<<<<< HEAD
+=======
+    "config:cluster": "node config/generate-config.mjs --cluster",
+    "certs:generate": "node scripts/generate-ssl-cert.mjs",
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+    "acceptance": "node scripts/acceptance.mjs",
+    "launcher:test": "powershell -Command \"$env:JAVA_HOME = 'C:\\Users\\taher\\Downloads\\jdk-21_windows-x64_bin\\jdk-21.0.10'; $env:Path = \\\"$($env:JAVA_HOME)\\bin;$($env:Path)\\\"; cd launcher; .\\mvnw.cmd test\"",
+    "launcher:package": "powershell -Command \"$env:JAVA_HOME = 'C:\\Users\\taher\\Downloads\\jdk-21_windows-x64_bin\\jdk-21.0.10'; $env:Path = \\\"$($env:JAVA_HOME)\\bin;$($env:Path)\\\"; cd launcher; .\\mvnw.cmd package -DskipTests\"",
+    "launcher:run": "powershell -Command \"$env:JAVA_HOME = 'C:\\Users\\taher\\Downloads\\jdk-21_windows-x64_bin\\jdk-21.0.10'; $env:Path = \\\"$($env:JAVA_HOME)\\bin;$($env:Path)\\\"; cd launcher; .\\mvnw.cmd spring-boot:run\"",
+    "verify": "node scripts/verify-platform.mjs",
+    "verify:strict": "node scripts/verify-platform.mjs --strict"
+  }
+}

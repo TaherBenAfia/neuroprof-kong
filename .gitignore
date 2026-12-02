@@ -1,0 +1,15 @@
+<<<<<<< HEAD
+*.zip
+node_modules/
+target/
+=======
+node_modules/
+target/
+launcher/target/
+certs/
+*.key
+*.crt
+*.pem
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+.DS_Store
+Thumbs.db

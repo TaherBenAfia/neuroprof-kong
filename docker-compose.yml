@@ -1,0 +1,118 @@
+name: naruprof-kong
+
+services:
+  api-stub:
+    image: node:24.11.1-alpine
+    working_dir: /app
+    volumes:
+      - ./stubs/api-server.mjs:/app/api-server.mjs:ro
+    command: ["node", "/app/api-server.mjs"]
+    environment:
+      API_PORT: "8081"
+<<<<<<< HEAD
+=======
+      VERTX_PEER_ID: "vertx-peer-1"
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-naruprof-local-stub-secret}"
+      LH_DESKTOP_API_SECRET: "${LH_DESKTOP_API_SECRET:-}"
+      PUBLIC_ORIGIN: "${NARUPROF_PUBLIC_ORIGIN:-http://127.0.0.1:8080}"
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/internal/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+<<<<<<< HEAD
+=======
+  api-stub-2:
+    image: node:24.11.1-alpine
+    working_dir: /app
+    volumes:
+      - ./stubs/api-server.mjs:/app/api-server.mjs:ro
+    command: ["node", "/app/api-server.mjs"]
+    environment:
+      API_PORT: "8081"
+      VERTX_PEER_ID: "vertx-peer-2"
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-naruprof-local-stub-secret}"
+      LH_DESKTOP_API_SECRET: "${LH_DESKTOP_API_SECRET:-}"
+      PUBLIC_ORIGIN: "${NARUPROF_PUBLIC_ORIGIN:-http://127.0.0.1:8080}"
+    ports:
+      - "127.0.0.1:8084:8081"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/internal/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+  renderer-stub:
+    image: node:24.11.1-alpine
+    working_dir: /app
+    volumes:
+      - ./stubs/renderer-server.mjs:/app/renderer-server.mjs:ro
+      - ./stubs/renderer:/app/renderer:ro
+    command: ["node", "/app/renderer-server.mjs"]
+    environment:
+      RENDERER_PORT: "3000"
+      PUBLIC_API_BASE: "${NARUPROF_PUBLIC_ORIGIN:-}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  kong:
+    image: kong:3.9.1
+    depends_on:
+      api-stub:
+        condition: service_healthy
+<<<<<<< HEAD
+=======
+      api-stub-2:
+        condition: service_healthy
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      renderer-stub:
+        condition: service_healthy
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+<<<<<<< HEAD
+      KONG_PROXY_LISTEN: "0.0.0.0:8080"
+=======
+      KONG_PROXY_LISTEN: "0.0.0.0:8080, 0.0.0.0:8443 ssl"
+      KONG_SSL_CERT: /kong/certs/kong.crt
+      KONG_SSL_CERT_KEY: /kong/certs/kong.key
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+      KONG_STATUS_LISTEN: "127.0.0.1:8100"
+      KONG_LOG_LEVEL: info
+      KONG_PLUGINS: bundled,naruprof-trust
+      KONG_LUA_PACKAGE_PATH: /usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua;;
+      KONG_VAULTS: env
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-}"
+    volumes:
+      - ./config/kong-1.0.yml:/kong/declarative/kong.yml:ro
+      - ./plugins/naruprof-trust/handler.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/handler.lua:ro
+      - ./plugins/naruprof-trust/schema.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/schema.lua:ro
+<<<<<<< HEAD
+    ports:
+      - "127.0.0.1:8080:8080"
+=======
+      - ./certs:/kong/certs:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8443:8443"
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8100:8100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 2s
+      timeout: 2s
+      retries: 45

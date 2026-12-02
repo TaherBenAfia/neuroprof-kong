@@ -1,0 +1,5 @@
+Spring- JPA - Servlet - REST - GRPC - Async Comm - Logback - Unit Tests - Integration Tests - Circuit Breaking & Retries
+Pyramid : https://github.com/thevpc/the-pyramid-architecture
+Nuts : https://github.com/thevpc/nuts
+**The central 4** :
+NARU: https://github.com/thevpc/naru -Kong - Eclipse Ditoo - Vert.x

@@ -1,0 +1,123 @@
+name: naruprof-integrated
+
+services:
+  vertx:
+    image: "${VERTX_IMAGE:-naruprof/vertx:peer-unavailable}"
+    environment:
+      VERTX_TO_NARU_TOKEN: "${VERTX_TO_NARU_TOKEN:-}"
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-}"
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3000}"
+      RENDERER_TO_VERTX_TOKEN: "${RENDERER_TO_VERTX_TOKEN:-}"
+      VERTX_TO_TWIN_TOKEN: "${VERTX_TO_TWIN_TOKEN:-}"
+      NARU_HTTP_URL: "${NARU_HTTP_URL:-http://naru:8082}"
+      TWIN_URL: "${TWIN_URL:-http://twin:8080}"
+      LH_DESKTOP_API_SECRET: "${LH_DESKTOP_API_SECRET:-}"
+      LH_DESKTOP_SERVER: "${LH_DESKTOP_SERVER:-}"
+      LH_ALLOWED_HOSTS: "${LH_ALLOWED_HOSTS:-127.0.0.1}"
+      NARUPROF_PROFILE_ID: "${NARUPROF_PROFILE_ID:-}"
+    volumes:
+      - naruprof_vertx_data:/var/lib/naruprof/vertx
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/internal/health/ready || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  renderer:
+    image: "${RENDERER_IMAGE:-naruprof/renderer:peer-unavailable}"
+    environment:
+      RENDERER_TO_VERTX_TOKEN: "${RENDERER_TO_VERTX_TOKEN:-}"
+      VERTX_URL: "${VERTX_URL:-http://vertx:8081}"
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  naru:
+    image: "${NARU_IMAGE:-naruprof/naru:peer-unavailable}"
+    environment:
+      VERTX_TO_NARU_TOKEN: "${VERTX_TO_NARU_TOKEN:-}"
+      TWIN_TO_NARU_TOKEN: "${TWIN_TO_NARU_TOKEN:-}"
+      NARUPROF_PROFILE_ID: "${NARUPROF_PROFILE_ID:-}"
+      NARU_GRPC_TARGET: "${NARU_GRPC_TARGET:-naru:9092}"
+    volumes:
+      - naruprof_naru_data:/var/lib/naruprof/naru
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/internal/health/ready || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  twin:
+    image: "${TWIN_IMAGE:-naruprof/twin:peer-unavailable}"
+    environment:
+      VERTX_TO_TWIN_TOKEN: "${VERTX_TO_TWIN_TOKEN:-}"
+      TWIN_TO_NARU_TOKEN: "${TWIN_TO_NARU_TOKEN:-}"
+      TWIN_URL: "${TWIN_URL:-http://twin:8080}"
+      DITTO_API_BASE: "${DITTO_API_BASE:-http://ditto:8080/api/2}"
+      NARU_GRPC_TARGET: "${NARU_GRPC_TARGET:-naru:9092}"
+    restart: on-failure:3
+
+  ditto:
+    image: "${DITTO_IMAGE:-eclipse/ditto:peer-unavailable}"
+    volumes:
+      - naruprof_ditto_data:/var/opt/ditto
+    restart: on-failure:3
+
+  kong:
+    image: kong:3.9.1
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+<<<<<<< HEAD
+      KONG_PROXY_LISTEN: "0.0.0.0:8080"
+=======
+      KONG_PROXY_LISTEN: "0.0.0.0:8080, 0.0.0.0:8443 ssl"
+      KONG_SSL_CERT: /kong/certs/kong.crt
+      KONG_SSL_CERT_KEY: /kong/certs/kong.key
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+      KONG_STATUS_LISTEN: "127.0.0.1:8100"
+      KONG_LOG_LEVEL: info
+      KONG_PLUGINS: bundled,naruprof-trust
+      KONG_LUA_PACKAGE_PATH: /usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua;;
+      KONG_VAULTS: env
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-}"
+    volumes:
+      - ./config/kong-integrated.yml:/kong/declarative/kong.yml:ro
+      - ./plugins/naruprof-trust/handler.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/handler.lua:ro
+      - ./plugins/naruprof-trust/schema.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/schema.lua:ro
+<<<<<<< HEAD
+    ports:
+      - "127.0.0.1:8080:8080"
+=======
+      - ./certs:/kong/certs:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8443:8443"
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8100:8100"
+    depends_on:
+      vertx:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+      naru:
+        condition: service_healthy
+    networks:
+      default:
+
+networks:
+  default:
+    driver: bridge
+    internal: false
+
+volumes:
+  naruprof_vertx_data:
+  naruprof_naru_data:
+  naruprof_ditto_data:

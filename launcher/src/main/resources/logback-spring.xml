@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  F-04.6: Logback configuration with proper secret redaction.
+  Uses a replacement pattern that redacts the VALUE after sensitive key names,
+  not just the key name itself. Root level INFO so lifecycle events are visible.
+-->
+<configuration>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{ISO8601} level=%-5level logger=%logger{36} thread=%thread correlationId=%X{correlationId:-none} msg=%replace(%msg){'(?i)(bearer\s+\S+|(?:authorization|token|secret|api[_\-]?key|password)\s*[=:]\s*\S+)','[REDACTED]'}%n</pattern>
+    </encoder>
+  </appender>
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>

@@ -1,0 +1,251 @@
+name: naruprof-mock-platform
+
+services:
+  naru:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+      - naruprof_naru_data:/var/lib/naruprof/naru
+    environment:
+      NARU_PORT: "9090"
+      VERTX_TO_NARU_TOKEN: "${VERTX_TO_NARU_TOKEN:-mock-naru-secret-token}"
+      TWIN_TO_NARU_TOKEN: "${TWIN_TO_NARU_TOKEN:-mock-twin-to-naru-token}"
+      NARUPROF_PROFILE_ID: "${NARUPROF_PROFILE_ID:-f7933216-20db-49cb-90e0-3a9d5396966d}"
+    command: ["node", "mocks/naru/naru-mock.mjs"]
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9090/health || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  twin:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+      - naruprof_ditto_data:/var/opt/ditto
+    environment:
+      DITTO_PORT: "8083"
+      TWIN_PORT: "8083"
+      VERTX_TO_TWIN_TOKEN: "${VERTX_TO_TWIN_TOKEN:-mock-twin-secret-token}"
+      TWIN_TO_NARU_TOKEN: "${TWIN_TO_NARU_TOKEN:-mock-twin-to-naru-token}"
+      NARUPROF_PROFILE_ID: "${NARUPROF_PROFILE_ID:-f7933216-20db-49cb-90e0-3a9d5396966d}"
+    command: ["node", "mocks/ditto/ditto-mock.mjs"]
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/health || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    ports:
+      - "127.0.0.1:8083:8083"
+
+  renderer:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    environment:
+      RENDERER_PORT: "3000"
+    command: ["node", "mocks/renderer/renderer-mock.mjs"]
+    restart: on-failure:3
+    healthcheck:
+<<<<<<< HEAD
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+=======
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ || exit 1"]
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    ports:
+      - "127.0.0.1:3000:3000"
+
+<<<<<<< HEAD
+  vertx:
+=======
+  vertx-peer-1:
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+      - naruprof_vertx_data:/var/lib/naruprof/vertx
+    environment:
+      VERTX_PORT: "8081"
+<<<<<<< HEAD
+=======
+      VERTX_PEER_ID: "vertx-peer-1"
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-mock-gateway-to-vertx-token}"
+      VERTX_TO_NARU_TOKEN: "${VERTX_TO_NARU_TOKEN:-mock-naru-secret-token}"
+      VERTX_TO_TWIN_TOKEN: "${VERTX_TO_TWIN_TOKEN:-mock-twin-secret-token}"
+      NARU_HTTP_URL: "http://naru:9090"
+      TWIN_URL: "http://twin:8083"
+      RENDERER_URL: "http://renderer:3000"
+      LH_DESKTOP_API_SECRET: "${LH_DESKTOP_API_SECRET:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}"
+      NARUPROF_PROFILE_ID: "${NARUPROF_PROFILE_ID:-f7933216-20db-49cb-90e0-3a9d5396966d}"
+    command: ["node", "mocks/vertx/vertx-mock.mjs"]
+    depends_on:
+      naru:
+        condition: service_healthy
+      twin:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/internal/health/ready || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    ports:
+      - "127.0.0.1:8081:8081"
+
+<<<<<<< HEAD
+  kong:
+=======
+  vertx-peer-2:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    environment:
+      VERTX_PORT: "8081"
+      VERTX_PEER_ID: "vertx-peer-2"
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-mock-gateway-to-vertx-token}"
+      VERTX_TO_NARU_TOKEN: "${VERTX_TO_NARU_TOKEN:-mock-naru-secret-token}"
+      VERTX_TO_TWIN_TOKEN: "${VERTX_TO_TWIN_TOKEN:-mock-twin-secret-token}"
+      NARU_HTTP_URL: "http://naru:9090"
+      TWIN_URL: "http://twin:8083"
+      RENDERER_URL: "http://renderer:3000"
+      LH_DESKTOP_API_SECRET: "${LH_DESKTOP_API_SECRET:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}"
+      NARUPROF_PROFILE_ID: "${NARUPROF_PROFILE_ID:-f7933216-20db-49cb-90e0-3a9d5396966d}"
+    command: ["node", "mocks/vertx/vertx-mock.mjs"]
+    depends_on:
+      naru:
+        condition: service_healthy
+      twin:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/internal/health/ready || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    ports:
+      - "127.0.0.1:8084:8081"
+
+  kong-node-1:
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+    image: kong:3.9.1
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+<<<<<<< HEAD
+      KONG_PROXY_LISTEN: "0.0.0.0:8080"
+=======
+      KONG_PROXY_LISTEN: "0.0.0.0:8080, 0.0.0.0:8443 ssl"
+      KONG_SSL_CERT: /kong/certs/kong.crt
+      KONG_SSL_CERT_KEY: /kong/certs/kong.key
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+      KONG_STATUS_LISTEN: "127.0.0.1:8100"
+      KONG_LOG_LEVEL: info
+      KONG_PLUGINS: bundled,naruprof-trust
+      KONG_LUA_PACKAGE_PATH: /usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua;;
+      KONG_VAULTS: env
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-mock-gateway-to-vertx-token}"
+    volumes:
+<<<<<<< HEAD
+      - ./config/kong-integrated.yml:/kong/declarative/kong.yml:ro
+      - ./plugins/naruprof-trust/handler.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/handler.lua:ro
+      - ./plugins/naruprof-trust/schema.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/schema.lua:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8100:8100"
+    depends_on:
+      vertx:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    networks:
+      default:
+
+volumes:
+  naruprof_vertx_data:
+  naruprof_naru_data:
+  naruprof_ditto_data:
+=======
+      - ./config/kong-cluster.yml:/kong/declarative/kong.yml:ro
+      - ./plugins/naruprof-trust/handler.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/handler.lua:ro
+      - ./plugins/naruprof-trust/schema.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/schema.lua:ro
+      - ./certs:/kong/certs:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8100:8100"
+    depends_on:
+      vertx-peer-1:
+        condition: service_healthy
+      vertx-peer-2:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  kong-node-2:
+    image: kong:3.9.1
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8080, 0.0.0.0:8443 ssl"
+      KONG_SSL_CERT: /kong/certs/kong.crt
+      KONG_SSL_CERT_KEY: /kong/certs/kong.key
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+      KONG_STATUS_LISTEN: "127.0.0.1:8100"
+      KONG_LOG_LEVEL: info
+      KONG_PLUGINS: bundled,naruprof-trust
+      KONG_LUA_PACKAGE_PATH: /usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua;;
+      KONG_VAULTS: env
+      GATEWAY_TO_VERTX_TOKEN: "${GATEWAY_TO_VERTX_TOKEN:-mock-gateway-to-vertx-token}"
+    volumes:
+      - ./config/kong-cluster.yml:/kong/declarative/kong.yml:ro
+      - ./plugins/naruprof-trust/handler.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/handler.lua:ro
+      - ./plugins/naruprof-trust/schema.lua:/usr/local/share/lua/5.1/kong/plugins/naruprof-trust/schema.lua:ro
+      - ./certs:/kong/certs:ro
+    ports:
+      - "127.0.0.1:8088:8080"
+      - "127.0.0.1:8444:8443"
+      - "127.0.0.1:8002:8001"
+      - "127.0.0.1:8102:8100"
+    depends_on:
+      vertx-peer-1:
+        condition: service_healthy
+      vertx-peer-2:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  naruprof_naru_data:
+  naruprof_ditto_data:
+  naruprof_vertx_data:
+>>>>>>> 6b7b0fc (added HTTPS redirect and load balancing)
